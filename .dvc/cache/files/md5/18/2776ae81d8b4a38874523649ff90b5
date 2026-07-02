@@ -1,0 +1,140 @@
+{
+  "modelo_ganador": "xgboost_tuneado",
+  "tipo_modelo": "XGBClassifier",
+  "params": {
+    "random_state": 123,
+    "n_estimators": 10,
+    "max_depth": 4,
+    "learning_rate": 0.1,
+    "subsample": 0.5
+  },
+  "accuracy": 0.7274,
+  "precision": 0.0523,
+  "recall": 0.8217,
+  "f1": 0.0983,
+  "roc_auc": 0.8254,
+  "confusion_matrix": [
+    [
+      6185,
+      2338
+    ],
+    [
+      28,
+      129
+    ]
+  ],
+  "classification_report": {
+    "0": {
+      "precision": 0.995493320457106,
+      "recall": 0.7256834447964332,
+      "f1-score": 0.8394408251900108,
+      "support": 8523.0
+    },
+    "1": {
+      "precision": 0.052290231049858124,
+      "recall": 0.821656050955414,
+      "f1-score": 0.09832317073170732,
+      "support": 157.0
+    },
+    "accuracy": 0.7274193548387097,
+    "macro avg": {
+      "precision": 0.5238917757534821,
+      "recall": 0.7736697478759236,
+      "f1-score": 0.46888199796085905,
+      "support": 8680.0
+    },
+    "weighted avg": {
+      "precision": 0.9784330802454773,
+      "recall": 0.7274193548387097,
+      "f1-score": 0.8260358169238872,
+      "support": 8680.0
+    }
+  },
+  "todos_los_candidatos": {
+    "arbol_decision": {
+      "accuracy": 0.7338,
+      "precision": 0.0509,
+      "recall": 0.7771,
+      "f1": 0.0955,
+      "roc_auc": 0.7807,
+      "confusion_matrix": [
+        [
+          6247,
+          2276
+        ],
+        [
+          35,
+          122
+        ]
+      ]
+    },
+    "xgboost_sin_tuneo": {
+      "accuracy": 0.7088,
+      "precision": 0.0487,
+      "recall": 0.8153,
+      "f1": 0.092,
+      "roc_auc": 0.8068,
+      "confusion_matrix": [
+        [
+          6024,
+          2499
+        ],
+        [
+          29,
+          128
+        ]
+      ]
+    },
+    "xgboost_tuneado": {
+      "accuracy": 0.7274,
+      "precision": 0.0523,
+      "recall": 0.8217,
+      "f1": 0.0983,
+      "roc_auc": 0.8254,
+      "confusion_matrix": [
+        [
+          6185,
+          2338
+        ],
+        [
+          28,
+          129
+        ]
+      ]
+    },
+    "random_forest_sin_tuneo": {
+      "accuracy": 0.7153,
+      "precision": 0.0502,
+      "recall": 0.8217,
+      "f1": 0.0945,
+      "roc_auc": 0.8011,
+      "confusion_matrix": [
+        [
+          6080,
+          2443
+        ],
+        [
+          28,
+          129
+        ]
+      ]
+    },
+    "random_forest_tuneado": {
+      "accuracy": 0.7373,
+      "precision": 0.0538,
+      "recall": 0.8153,
+      "f1": 0.1009,
+      "roc_auc": 0.8258,
+      "confusion_matrix": [
+        [
+          6272,
+          2251
+        ],
+        [
+          29,
+          128
+        ]
+      ]
+    }
+  }
+}

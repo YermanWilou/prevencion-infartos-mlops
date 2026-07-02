@@ -1,0 +1,96 @@
+# docker-compose.yml — Stack local completo: MLflow (tracking+registry) +
+# trainer (corre una vez) + api (sirve el modelo). Todo en la máquina local,
+# sin nube.
+#
+# Orden de arranque:
+#   1) mlflow  — servidor de tracking (sqlite + artefactos), debe estar "healthy"
+#   2) trainer — corre main.py all (prepare-data + train) contra `mlflow`;
+#                termina y sale con código 0 si el quality gate se cumple
+#   3) api     — solo arranca si `trainer` terminó exitosamente
+
+services:
+  mlflow:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: prevencion-infartos-mlflow:latest
+    container_name: prevencion-infartos-mlflow
+    # --allowed-hosts: MLflow (desde ~2.x) valida el header Host para
+    # prevenir DNS rebinding. Por defecto solo permite localhost/IPs
+    # privadas, no el nombre de servicio de docker-compose ("mlflow"), así
+    # que trainer/api reciben 403 si no se agrega explícitamente acá.
+    #
+    # --default-artifact-root con un path de filesystem crudo hace que el
+    # CLIENTE (trainer/api, en otro contenedor) intente escribir/leer el
+    # artefacto directo en SU PROPIO filesystem, no a través del servidor.
+    # Con --serve-artifacts (default: on) + artifact root en esquema
+    # mlflow-artifacts:/, el servidor actúa como proxy real: el cliente
+    # sube/baja bytes por HTTP y el servidor los guarda en
+    # --artifacts-destination (su propio filesystem, acá sí montado).
+    command: >
+      python -m mlflow server
+      --backend-store-uri sqlite:////mlflow_data/mlflow.db
+      --default-artifact-root mlflow-artifacts:/
+      --artifacts-destination /mlflow_data/mlruns
+      --host 0.0.0.0 --port 5000
+      --allowed-hosts mlflow,mlflow:5000,localhost,localhost:5000,127.0.0.1,127.0.0.1:5000
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlflow_data:/mlflow_data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000')"]
+      interval: 15s
+      timeout: 8s
+      retries: 5
+      start_period: 20s
+    networks:
+      - infartos-net
+
+  trainer:
+    build:
+      context: .
+      dockerfile: Dockerfile.trainer
+    container_name: prevencion-infartos-trainer
+    environment:
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+    volumes:
+      - ./artifacts:/app/artifacts
+      - ./reportes/figures:/app/reportes/figures
+      - ./data/processed:/app/data/processed
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    networks:
+      - infartos-net
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: prevencion-infartos-api:latest
+    container_name: prevencion-infartos-api
+    ports:
+      - "8000:8000"
+    environment:
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+    volumes:
+      - ./artifacts:/app/artifacts
+    depends_on:
+      mlflow:
+        condition: service_healthy
+      trainer:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    networks:
+      - infartos-net
+
+networks:
+  infartos-net:
+    driver: bridge

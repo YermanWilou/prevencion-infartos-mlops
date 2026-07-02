@@ -1,0 +1,235 @@
+schema: '2.0'
+stages:
+  prepare_data:
+    cmd: python main.py prepare-data
+    deps:
+    - path: data/raw/dataset_infartos.csv
+      hash: md5
+      md5: d6514153cd4ffc9791c36e3f05ebbbb3
+      size: 2817603
+    - path: main.py
+      hash: md5
+      md5: d175f66ca332fd2a021daf88077ce09a
+      size: 4950
+    - path: src/config.py
+      hash: md5
+      md5: 888d179aae6d10053c9684f182a222d1
+      size: 5840
+    - path: src/features/data_validation.py
+      hash: md5
+      md5: ae296920efbba3b3b5898b63b5f82e56
+      size: 3711
+    - path: src/features/feature_engineering.py
+      hash: md5
+      md5: 4482c7b7dd2629afbbbc2f0a04233ac7
+      size: 5511
+    - path: src/features/preprocessing.py
+      hash: md5
+      md5: 576c3ae0b614a61dc0389bde35d29011
+      size: 3867
+    - path: src/features/split_data.py
+      hash: md5
+      md5: e286ee9b02854861e3aea6f574dbcc41
+      size: 4150
+    params:
+      params.yaml:
+        balanceo:
+          metodo: undersampling
+          random_state: 123
+          smote_k_neighbors: 3
+        data:
+          raw_path: data/raw/dataset_infartos.csv
+          train_path: data/processed/train.csv
+          test_path: data/processed/test.csv
+          separator: ;
+          id_col: ID
+          target: Ataque_cardiaco
+        feature_engineering:
+          edad_bins:
+          - max_exclusive: 5
+            code: 1
+            label: Primera_Infancia
+          - min: 5
+            max: 11
+            code: 2
+            label: Infancia
+          - min: 12
+            max: 18
+            code: 3
+            label: Adolescencia
+          - min: 14
+            max: 26
+            code: 4
+            label: Joven
+          - min: 27
+            max: 59
+            code: 5
+            label: Adultez
+          - min_inclusive: 60
+            code: 6
+            label: Vejez
+          glucosa_bins:
+          - max_exclusive: 100
+            code: 1
+            label: Normal
+          - min: 100
+            max: 125
+            code: 2
+            label: Prediabetes
+          - min_inclusive: 126
+            code: 3
+            label: Diabetes
+          imc_bins:
+          - max_exclusive: 18.5
+            code: 1
+            label: Bajo_peso
+          - min: 18.5
+            max: 24.9
+            code: 2
+            label: Peso_saludable
+          - min: 25
+            max: 29.9
+            code: 3
+            label: Sobrepeso
+          - min_inclusive: 30
+            code: 4
+            label: Obesidad
+          estado_civil_map:
+            Si: 1
+            No: 2
+            '': 2
+          tipo_trabajo_map:
+            Emprendedor: 1
+            Empresa_privada: 2
+            En_gobierno: 3
+            Nunca_trabajo: 4
+            cuidar_ninos: 4
+            '': 4
+          model_features:
+          - Flag_hipertension
+          - Flag_problem_cardiaco
+          - Edad_Encoded
+          - Gluocosa_Encoded
+          - IMC_Encoded
+          - Estado_Encoded
+          - TipoTrabajo_Encoded
+        preprocessing:
+          imc_imputation_method: uniform_mean_std
+          imc_imputation_seed: 123
+        seed: 123
+        split:
+          test_size: 0.2
+          random_state: 123
+          stratify: true
+    outs:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: ec511e59629793d44cbac9f052131e58
+      size: 147694
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 02e44db807c544b7c844692ec01b9ad1
+      size: 21418
+  train:
+    cmd: python main.py train
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: ec511e59629793d44cbac9f052131e58
+      size: 147694
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 02e44db807c544b7c844692ec01b9ad1
+      size: 21418
+    - path: main.py
+      hash: md5
+      md5: d175f66ca332fd2a021daf88077ce09a
+      size: 4950
+    - path: src/config.py
+      hash: md5
+      md5: 888d179aae6d10053c9684f182a222d1
+      size: 5840
+    - path: src/models/evaluate.py
+      hash: md5
+      md5: 78ea476bfc32edf4031f0c6da46c12a1
+      size: 4687
+    - path: src/models/metrics.py
+      hash: md5
+      md5: f518e5958f365da2fdfb9a24a034fada
+      size: 1870
+    - path: src/models/mlflow_tracking.py
+      hash: md5
+      md5: c78f6010e124bc4c9b4876a101b6a939
+      size: 4891
+    - path: src/models/save_model.py
+      hash: md5
+      md5: 808c216f7dd0d9864bbd3d7094f09675
+      size: 1998
+    - path: src/models/train.py
+      hash: md5
+      md5: c55ff0f76d8ea46b49e9c7e77f7e129a
+      size: 3895
+    params:
+      params.yaml:
+        mlflow:
+          experiment_name: prevencion-infartos
+          tracking_uri: mlflow.db
+          artifacts_dir: mlruns
+          registered_model_name: ModeloRiesgoInfarto
+          production_stage: Production
+        models:
+          seleccion_metric: recall
+          candidates:
+          - nombre: arbol_decision
+            tipo: DecisionTreeClassifier
+            params:
+              random_state: 123
+          - nombre: xgboost_sin_tuneo
+            tipo: XGBClassifier
+            params:
+              random_state: 123
+          - nombre: xgboost_tuneado
+            tipo: XGBClassifier
+            params:
+              random_state: 123
+              n_estimators: 10
+              max_depth: 4
+              learning_rate: 0.1
+              subsample: 0.5
+          - nombre: random_forest_sin_tuneo
+            tipo: RandomForestClassifier
+            params:
+              random_state: 123
+          - nombre: random_forest_tuneado
+            tipo: RandomForestClassifier
+            params:
+              random_state: 123
+              n_estimators: 10
+              max_depth: 4
+        quality_gate:
+          recall_minimo: 0.7
+    outs:
+    - path: artifacts/metrics.json
+      hash: md5
+      md5: 182776ae81d8b4a38874523649ff90b5
+      size: 2753
+    - path: artifacts/modelo.pkl
+      hash: md5
+      md5: fec73529fad19136d59f023a9c2fd902
+      size: 24084
+    - path: reportes/figures/confusion_matrix.png
+      hash: md5
+      md5: 04b8c3830b60c39478e09b04c3d0d915
+      size: 32514
+    - path: reportes/figures/feature_importance.png
+      hash: md5
+      md5: a17617cfb355ab38efc2f12f1383ae6e
+      size: 36190
+    - path: reportes/figures/pr_curve.png
+      hash: md5
+      md5: 538d2340450ad51e9f8daf5c51ca7655
+      size: 33160
+    - path: reportes/figures/roc_curve.png
+      hash: md5
+      md5: e2ebd4b4ce5135ab115f367b46625a48
+      size: 50147

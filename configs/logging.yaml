@@ -1,0 +1,30 @@
+# =============================================================================
+# configs/logging.yaml — Configuración de logging vía logging.config.dictConfig.
+# Ningún módulo del proyecto usa print(): todo pasa por logger.
+# =============================================================================
+
+version: 1
+disable_existing_loggers: false
+
+formatters:
+  standard:
+    format: "%(asctime)s | %(name)-28s | %(levelname)-8s | %(message)s"
+    datefmt: "%Y-%m-%d %H:%M:%S"
+
+handlers:
+  console:
+    class: logging.StreamHandler
+    level: INFO
+    formatter: standard
+    stream: ext://sys.stdout
+
+  file:
+    class: logging.FileHandler
+    level: INFO
+    formatter: standard
+    filename: pipeline_run.log
+    encoding: utf8
+
+root:
+  level: INFO
+  handlers: [console, file]

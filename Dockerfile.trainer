@@ -1,0 +1,31 @@
+# Dockerfile.trainer — Ejecuta el pipeline de entrenamiento una vez y termina.
+#
+# Corre `main.py all` (prepare-data + train): valida, limpia, genera
+# features, balancea, entrena los 5 candidatos, los registra en MLflow y
+# promueve el mejor a Production. Si cualquier etapa falla (exit != 0), el
+# contenedor termina en error y, en docker-compose, el servicio `api`
+# (que depende de `service_completed_successfully`) nunca arranca.
+
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY src/ ./src/
+COPY configs/ ./configs/
+COPY params.yaml .
+COPY main.py .
+COPY data/raw/ ./data/raw/
+
+RUN mkdir -p artifacts data/processed reportes/figures mlruns
+
+CMD ["python", "main.py", "all"]

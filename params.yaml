@@ -1,0 +1,156 @@
+# =============================================================================
+# params.yaml — Fuente única de verdad para el pipeline reproducible (DVC).
+#
+# Todos los valores aquí replican EXACTAMENTE la lógica del notebook original
+# (notebooks/Caso_Prevencion_Infartos.ipynb). No se agregan búsquedas de
+# hiperparámetros ni validación cruzada que no existan en el notebook: el
+# objetivo de este proyecto es llevar esa lógica a producción, no mejorarla.
+# =============================================================================
+
+seed: 123
+
+data:
+  raw_path: data/raw/dataset_infartos.csv
+  train_path: data/processed/train.csv
+  test_path: data/processed/test.csv
+  separator: ";"
+  id_col: ID
+  target: Ataque_cardiaco
+
+split:
+  test_size: 0.2
+  random_state: 123
+  stratify: true
+
+# -----------------------------------------------------------------------------
+# Imputación de nulos — replica la única imputación real del notebook (IMC).
+# Flag_fumador tiene nulos pero el notebook nunca lo usa como feature, por lo
+# que no se imputa: queda fuera del set de modelado (ver model_features abajo).
+# -----------------------------------------------------------------------------
+preprocessing:
+  imc_imputation_method: uniform_mean_std   # np.random.uniform(media - std, media + std)
+  imc_imputation_seed: 123
+
+# -----------------------------------------------------------------------------
+# Feature engineering manual (bucketing) — replica exacta de las celdas del
+# notebook, incluyendo el solapamiento de rangos en Edad (12-18 y 14-26).
+# Las reglas se aplican EN ORDEN y la última coincidencia gana (tal como
+# ocurre con las asignaciones .loc secuenciales del notebook): para edades
+# 14-18 el resultado final es code=4 (Joven), no code=3 (Adolescencia),
+# porque la regla "Joven" se evalúa después y sobreescribe. Comportamiento
+# preservado intencionalmente por fidelidad al original.
+# -----------------------------------------------------------------------------
+feature_engineering:
+  edad_bins:
+    - {max_exclusive: 5, code: 1, label: Primera_Infancia}
+    - {min: 5, max: 11, code: 2, label: Infancia}
+    - {min: 12, max: 18, code: 3, label: Adolescencia}
+    - {min: 14, max: 26, code: 4, label: Joven}
+    - {min: 27, max: 59, code: 5, label: Adultez}
+    - {min_inclusive: 60, code: 6, label: Vejez}
+
+  glucosa_bins:
+    - {max_exclusive: 100, code: 1, label: Normal}
+    - {min: 100, max: 125, code: 2, label: Prediabetes}
+    - {min_inclusive: 126, code: 3, label: Diabetes}
+
+  imc_bins:
+    - {max_exclusive: 18.5, code: 1, label: Bajo_peso}
+    - {min: 18.5, max: 24.9, code: 2, label: Peso_saludable}
+    - {min: 25, max: 29.9, code: 3, label: Sobrepeso}
+    - {min_inclusive: 30, code: 4, label: Obesidad}
+
+  estado_civil_map:
+    "Si": 1
+    "No": 2
+    "": 2
+
+  tipo_trabajo_map:
+    Emprendedor: 1
+    Empresa_privada: 2
+    En_gobierno: 3
+    Nunca_trabajo: 4
+    cuidar_ninos: 4
+    "": 4
+
+  # Set final de features de modelado — idéntico a df_encoded en el notebook.
+  # Nota: excluye deliberadamente Genero, Zona_residencia, Flag_fumador y las
+  # variables numéricas crudas (Edad, IMC, Promedio_nivel_glucosa), tal como
+  # hace el notebook original.
+  model_features:
+    - Flag_hipertension
+    - Flag_problem_cardiaco
+    - Edad_Encoded
+    - Gluocosa_Encoded
+    - IMC_Encoded
+    - Estado_Encoded
+    - TipoTrabajo_Encoded
+
+# -----------------------------------------------------------------------------
+# Balanceo de clases — el notebook compara under/over/SMOTE pero entrena los
+# 5 modelos finales sobre datos con UNDERSAMPLING (X_train_u/y_train_u). Ese
+# es el default aquí, fiel al camino real que siguió el notebook. Over y
+# SMOTE quedan disponibles como estrategias configurables (el notebook sí
+# las calcula, aunque no las usa para los modelos finales).
+# -----------------------------------------------------------------------------
+balanceo:
+  metodo: undersampling   # opciones: undersampling | oversampling | smote
+  random_state: 123
+  smote_k_neighbors: 3
+
+# -----------------------------------------------------------------------------
+# Modelos candidatos — replica exacta de los 5 modelos entrenados y
+# comparados en el notebook (misma clase, mismos hiperparámetros fijos).
+# Se registran TODOS en MLflow; el ganador se selecciona por métrica.
+# -----------------------------------------------------------------------------
+models:
+  seleccion_metric: recall   # criterio de negocio: minimizar falsos negativos
+  candidates:
+    - nombre: arbol_decision
+      tipo: DecisionTreeClassifier
+      params:
+        random_state: 123
+
+    - nombre: xgboost_sin_tuneo
+      tipo: XGBClassifier
+      params:
+        random_state: 123
+
+    - nombre: xgboost_tuneado
+      tipo: XGBClassifier
+      params:
+        random_state: 123
+        n_estimators: 10
+        max_depth: 4
+        learning_rate: 0.1
+        subsample: 0.5
+
+    - nombre: random_forest_sin_tuneo
+      tipo: RandomForestClassifier
+      params:
+        random_state: 123
+
+    - nombre: random_forest_tuneado
+      tipo: RandomForestClassifier
+      params:
+        random_state: 123
+        n_estimators: 10
+        max_depth: 4
+
+# -----------------------------------------------------------------------------
+# Quality gate — umbral mínimo de Recall para que el modelo sea promovido a
+# Production en el Model Registry y la API pueda levantar. El mejor
+# candidato del notebook (RandomForest tuneado) obtiene Recall=0.821.
+# -----------------------------------------------------------------------------
+quality_gate:
+  recall_minimo: 0.70
+
+mlflow:
+  experiment_name: prevencion-infartos
+  # Backend SQLite local: MLflow (desde 3.x) puso el filesystem store en modo
+  # mantenimiento y recomienda un backend de base de datos incluso para uso
+  # local. Se resuelve a un path absoluto en src/config.py.
+  tracking_uri: mlflow.db
+  artifacts_dir: mlruns
+  registered_model_name: ModeloRiesgoInfarto
+  production_stage: Production

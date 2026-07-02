@@ -1,0 +1,47 @@
+stages:
+  prepare_data:
+    cmd: python main.py prepare-data
+    deps:
+      - data/raw/dataset_infartos.csv
+      - main.py
+      - src/config.py
+      - src/features/data_validation.py
+      - src/features/preprocessing.py
+      - src/features/feature_engineering.py
+      - src/features/split_data.py
+    params:
+      - seed
+      - data
+      - split
+      - preprocessing
+      - feature_engineering
+      - balanceo
+    outs:
+      - data/processed/train.csv
+      - data/processed/test.csv
+
+  train:
+    cmd: python main.py train
+    deps:
+      - data/processed/train.csv
+      - data/processed/test.csv
+      - main.py
+      - src/config.py
+      - src/models/train.py
+      - src/models/evaluate.py
+      - src/models/metrics.py
+      - src/models/mlflow_tracking.py
+      - src/models/save_model.py
+    params:
+      - models
+      - quality_gate
+      - mlflow
+    outs:
+      - artifacts/modelo.pkl
+      - reportes/figures/confusion_matrix.png
+      - reportes/figures/roc_curve.png
+      - reportes/figures/pr_curve.png
+      - reportes/figures/feature_importance.png
+    metrics:
+      - artifacts/metrics.json:
+          cache: false

@@ -1,0 +1,42 @@
+# =============================================================================
+# configs/config.yaml — Configuración de aplicación/runtime.
+#
+# Distinto de params.yaml: params.yaml describe el pipeline reproducible de
+# datos/modelo (consumido por dvc.yaml); config.yaml describe cómo se
+# ejecutan los servicios (rutas de artefactos, MLflow, API, logging).
+# =============================================================================
+
+project:
+  name: prevencion-infartos
+  version: "1.0.0"
+  description: >-
+    Clasificador de riesgo de infarto para asegurados de Garces Fruit Salud,
+    a partir de 4 años de historial clínico de clientes.
+
+paths:
+  artifacts_dir: artifacts
+  model_path: artifacts/modelo.pkl
+  metrics_path: artifacts/metrics.json
+  figures_dir: reportes/figures
+  confusion_matrix_path: reportes/figures/confusion_matrix.png
+  roc_curve_path: reportes/figures/roc_curve.png
+  pr_curve_path: reportes/figures/pr_curve.png
+  feature_importance_path: reportes/figures/feature_importance.png
+
+mlflow:
+  tracking_uri: mlruns
+  experiment_name: prevencion-infartos
+  registered_model_name: ModeloRiesgoInfarto
+  production_stage: Production
+
+api:
+  title: "API de Riesgo de Infarto"
+  description: "Predicción de riesgo de infarto a partir de datos clínicos del asegurado."
+  version: "1.0.0"
+  host: "0.0.0.0"
+  port: 8000
+  risk_threshold: 0.5   # score_riesgo >= threshold => decision = "RIESGO_ALTO"
+
+logging:
+  config_path: configs/logging.yaml
+  log_file: pipeline_run.log

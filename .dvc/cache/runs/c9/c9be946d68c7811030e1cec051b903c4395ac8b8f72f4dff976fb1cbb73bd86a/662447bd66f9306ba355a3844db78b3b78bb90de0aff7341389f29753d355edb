@@ -1,0 +1,125 @@
+cmd: python main.py prepare-data
+deps:
+- path: data/raw/dataset_infartos.csv
+  hash: md5
+  md5: d6514153cd4ffc9791c36e3f05ebbbb3
+  size: 2817603
+- path: src/config.py
+  hash: md5
+  md5: b50ba6b2ab235ca90ce7170d50e5b97e
+  size: 5401
+- path: src/features/data_validation.py
+  hash: md5
+  md5: 740d1602773773ac15a5de8178fc1260
+  size: 3710
+- path: src/features/feature_engineering.py
+  hash: md5
+  md5: 9c408d41068f23cdcbf60dcc95f366dc
+  size: 5510
+- path: src/features/preprocessing.py
+  hash: md5
+  md5: 66e191a1815fc3b5c06991aabedc2126
+  size: 3866
+- path: src/features/split_data.py
+  hash: md5
+  md5: 33b6e6fbcc46c8173bf081322b48c0d5
+  size: 4163
+params:
+  params.yaml:
+    balanceo:
+      metodo: undersampling
+      random_state: 123
+      smote_k_neighbors: 3
+    data:
+      raw_path: data/raw/dataset_infartos.csv
+      train_path: data/processed/train.csv
+      test_path: data/processed/test.csv
+      separator: ;
+      id_col: ID
+      target: Ataque_cardiaco
+    feature_engineering:
+      edad_bins:
+      - max_exclusive: 5
+        code: 1
+        label: Primera_Infancia
+      - min: 5
+        max: 11
+        code: 2
+        label: Infancia
+      - min: 12
+        max: 18
+        code: 3
+        label: Adolescencia
+      - min: 14
+        max: 26
+        code: 4
+        label: Joven
+      - min: 27
+        max: 59
+        code: 5
+        label: Adultez
+      - min_inclusive: 60
+        code: 6
+        label: Vejez
+      glucosa_bins:
+      - max_exclusive: 100
+        code: 1
+        label: Normal
+      - min: 100
+        max: 125
+        code: 2
+        label: Prediabetes
+      - min_inclusive: 126
+        code: 3
+        label: Diabetes
+      imc_bins:
+      - max_exclusive: 18.5
+        code: 1
+        label: Bajo_peso
+      - min: 18.5
+        max: 24.9
+        code: 2
+        label: Peso_saludable
+      - min: 25
+        max: 29.9
+        code: 3
+        label: Sobrepeso
+      - min_inclusive: 30
+        code: 4
+        label: Obesidad
+      estado_civil_map:
+        Si: 1
+        No: 2
+        '': 2
+      tipo_trabajo_map:
+        Emprendedor: 1
+        Empresa_privada: 2
+        En_gobierno: 3
+        Nunca_trabajo: 4
+        cuidar_ninos: 4
+        '': 4
+      model_features:
+      - Flag_hipertension
+      - Flag_problem_cardiaco
+      - Edad_Encoded
+      - Gluocosa_Encoded
+      - IMC_Encoded
+      - Estado_Encoded
+      - TipoTrabajo_Encoded
+    preprocessing:
+      imc_imputation_method: uniform_mean_std
+      imc_imputation_seed: 123
+    seed: 123
+    split:
+      test_size: 0.2
+      random_state: 123
+      stratify: true
+outs:
+- path: data/processed/test.csv
+  hash: md5
+  md5: ec511e59629793d44cbac9f052131e58
+  size: 147694
+- path: data/processed/train.csv
+  hash: md5
+  md5: 02e44db807c544b7c844692ec01b9ad1
+  size: 21418

@@ -1,0 +1,98 @@
+cmd: python main.py train
+deps:
+- path: data/processed/test.csv
+  hash: md5
+  md5: ec511e59629793d44cbac9f052131e58
+  size: 147694
+- path: data/processed/train.csv
+  hash: md5
+  md5: 02e44db807c544b7c844692ec01b9ad1
+  size: 21418
+- path: src/config.py
+  hash: md5
+  md5: b50ba6b2ab235ca90ce7170d50e5b97e
+  size: 5401
+- path: src/models/evaluate.py
+  hash: md5
+  md5: c3459d3c0dabe52a8463d824c7498331
+  size: 4692
+- path: src/models/metrics.py
+  hash: md5
+  md5: 7628749d5f8d3fae78cc438a90708a4d
+  size: 1875
+- path: src/models/mlflow_tracking.py
+  hash: md5
+  md5: 8f970b1c756a4e38794a5d3bebf3a011
+  size: 4308
+- path: src/models/save_model.py
+  hash: md5
+  md5: 72ed814322b242826706e2fba13a7bfd
+  size: 1997
+- path: src/models/train.py
+  hash: md5
+  md5: 9562705cf7122c0fb2fd2df82ff81737
+  size: 3869
+params:
+  params.yaml:
+    mlflow:
+      experiment_name: prevencion-infartos
+      tracking_uri: mlflow.db
+      artifacts_dir: mlruns
+      registered_model_name: ModeloRiesgoInfarto
+      production_stage: Production
+    models:
+      seleccion_metric: recall
+      candidates:
+      - nombre: arbol_decision
+        tipo: DecisionTreeClassifier
+        params:
+          random_state: 123
+      - nombre: xgboost_sin_tuneo
+        tipo: XGBClassifier
+        params:
+          random_state: 123
+      - nombre: xgboost_tuneado
+        tipo: XGBClassifier
+        params:
+          random_state: 123
+          n_estimators: 10
+          max_depth: 4
+          learning_rate: 0.1
+          subsample: 0.5
+      - nombre: random_forest_sin_tuneo
+        tipo: RandomForestClassifier
+        params:
+          random_state: 123
+      - nombre: random_forest_tuneado
+        tipo: RandomForestClassifier
+        params:
+          random_state: 123
+          n_estimators: 10
+          max_depth: 4
+    quality_gate:
+      recall_minimo: 0.7
+outs:
+- path: artifacts/metrics.json
+  hash: md5
+  md5: 182776ae81d8b4a38874523649ff90b5
+  size: 2753
+- path: artifacts/modelo.pkl
+  hash: md5
+  md5: fec73529fad19136d59f023a9c2fd902
+  size: 24084
+- path: reportes/figures/confusion_matrix.png
+  hash: md5
+  md5: 04b8c3830b60c39478e09b04c3d0d915
+  size: 32514
+- path: reportes/figures/feature_importance.png
+  hash: md5
+  md5: a17617cfb355ab38efc2f12f1383ae6e
+  size: 36190
+- path: reportes/figures/pr_curve.png
+  hash: md5
+  md5: 538d2340450ad51e9f8daf5c51ca7655
+  size: 33160
+- path: reportes/figures/roc_curve.png
+  hash: md5
+  md5: e2ebd4b4ce5135ab115f367b46625a48
+  size: 50147
