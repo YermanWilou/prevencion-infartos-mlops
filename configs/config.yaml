@@ -10,7 +10,7 @@ project:
   name: prevencion-infartos
   version: "1.0.0"
   description: >-
-    Clasificador de riesgo de infarto para asegurados de Garces Fruit Salud,
+    Clasificador de riesgo de infarto para asegurados de FG Salud,
     a partir de 4 años de historial clínico de clientes.
 
 paths:
