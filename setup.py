@@ -17,7 +17,7 @@ setup(
     name="prevencion-infartos",
     version="1.0.0",
     description=(
-        "Pipeline MLOps para predicción de riesgo de infarto en asegurados " "de Garces Fruit Salud"
+        "Pipeline MLOps para predicción de riesgo de infarto en asegurados " "de FG Salud"
     ),
     packages=find_packages(include=["src", "src.*"]),
     python_requires=">=3.11",
